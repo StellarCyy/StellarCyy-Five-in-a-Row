@@ -24,6 +24,21 @@ short isnumber(char* str) {
 		return 0;
 	}
 }
+int GetUserRightInt() {
+	char StrtoChange[400];
+	while (1) {
+		scanf("%s", StrtoChange);
+		while (getchar() != '\n') {
+
+		}
+		if (isnumber(StrtoChange)) {
+			return (int)strtol(StrtoChange, NULL, 10);
+		}
+		else {
+			printf("输入的不是合理的整数！\n");
+		}
+	}
+}
 void PrintSelectMenu() {
 	printf("***********************\n");
 	printf("*** 1.开始游戏(PVP)  ***\n");
@@ -33,14 +48,73 @@ void PrintSelectMenu() {
 	printf("***********************\n");
 	printf("请输入选择（1或2）:");
 }
-void Initarr(char arr[ROW][COL], int row, int col) {
-	for (int i = 0; i < row; i++) {
-		for (int j = 0; j < col; j++) {
-			arr[i][j] = ' ';
+void GetInitalSettings(GameSettings* set, int Select) {
+	printf("输入胜利所需棋子长度:\n");
+	while (1) {
+		set->wonlength = GetUserRightInt();
+		if (set->wonlength <= 1) {
+			printf("输入数值不合理\n");
+		}
+		else {
+			break;
 		}
 	}
+	printf("输入棋盘的行数:\n");
+	while (1) {
+		set->row = GetUserRightInt();
+		if (set->row <= 1) {
+			printf("输入数值不合理\n");
+		}
+		else {
+			break;
+		}
+	}
+	printf("输入棋盘的列数:\n");
+	while (1) {
+		set->col = GetUserRightInt();
+		if (set->col <= 1) {
+			printf("输入数值不合理\n");
+		}
+		else {
+			break;
+		}
+	}
+	if (Select == 3) {
+		printf("输入电脑落子后休眠时间:\n");
+		while (1) {
+			set->sleep = GetUserRightInt();
+			if (set->sleep < 0) {
+				printf("输入数值不合理\n");
+			}
+			else {
+				break;
+			}
+		}
+	}
+	else {
+		set->sleep = 0;
+	}
 }
-void PrintTable(char arr[ROW][COL], int row, int col) {
+ChessBoard CreateChessBoard(int row, int col) {
+	ChessBoard ChessboardToReturn;
+	ChessboardToReturn.ChessBoardBegin = (char*)malloc(row * col * sizeof(char));
+	ChessboardToReturn.ChessBoardUse = (char**)malloc(row * sizeof(char*));
+	assert(ChessboardToReturn.ChessBoardBegin && ChessboardToReturn.ChessBoardUse);
+	for (int i = 0; i < row; i++) {
+		ChessboardToReturn.ChessBoardUse[i] = &ChessboardToReturn.ChessBoardBegin[col * i];
+	}
+	for (int i = 0; i < row; i++) {
+		for (int j = 0; j < col; j++) {
+			ChessboardToReturn.ChessBoardUse[i][j] = ' ';
+		}
+	} 
+	return ChessboardToReturn;
+}
+void EndGame(ChessBoard ChessBoardtoDel) {
+	free(ChessBoardtoDel.ChessBoardBegin);
+	free(ChessBoardtoDel.ChessBoardUse);
+}
+void PrintTable(char** arr, int row, int col) {
 	for (int i = 0; i < row; i++) {
 		for (int j = 0; j < col; j++) {
 			printf(" %c ", arr[i][j]);
@@ -60,48 +134,27 @@ void PrintTable(char arr[ROW][COL], int row, int col) {
 		}
 	}
 }
-void GetPos(char arr[ROW][COL], DownPos* Pos, int row, int col) {
+void GetPos(char** arr, DownPos* Pos, int row, int col) {
 	int x = 0, y = 0;
 	while (1) {
 		while (1) {
 			printf("请输入行(1-%d)：\n", row);
-			char StrtoX[400];
-			scanf("%s", StrtoX);
-			while (getchar() != '\n') {
-
-			}
-			if (isnumber(StrtoX)) {
-				x = (int)strtol(StrtoX, NULL, 10);
-				if (x >= 1 && x <= row) {
-					break;
-				}
-				else {
-					printf("输入位置有误，请重新输入！\n");
-				}
+			x = GetUserRightInt();
+			if (x >= 1 && x <= row) {
+				break;
 			}
 			else {
-				printf("输入有误，请重新输入！\n");
+				printf("输入位置有误，请重新输入！\n");
 			}
-
 		}
 		while (1) {
 			printf("请输入列(1-%d)：\n", col);
-			char StrtoY[400];
-			scanf("%s", StrtoY);
-			while (getchar() != '\n') {
-
-			}
-			if (isnumber(StrtoY)) {
-				y = (int)strtol(StrtoY, NULL, 10);
-				if (y >= 1 && y <= col) {
-					break;
-				}
-				else {
-					printf("输入位置有误，请重新输入！\n");
-				}
+			y = GetUserRightInt();
+			if (y >= 1 && y <= col) {
+				break;
 			}
 			else {
-				printf("输入有误，请重新输入！\n");
+				printf("输入位置有误，请重新输入！\n");
 			}
 		}
 		if (arr[x - 1][y - 1] == ' ') {
@@ -114,7 +167,7 @@ void GetPos(char arr[ROW][COL], DownPos* Pos, int row, int col) {
 	Pos->x = x - 1;
 	Pos->y = y - 1;
 }
-void ComputerGetPos(char arr[ROW][COL], DownPos* Pos, int row, int col, int sleep) {
+void ComputerGetPos(char** arr, DownPos* Pos, int row, int col, int sleep) {
 	int x = 0, y = 0;
 	while (1) {
 		x = random_randint(1, row);
@@ -138,7 +191,7 @@ void InitDirectPos(DownPos DirectPos[3][3]) {
 		}
 	}
 }
-int CalLength(char arr[ROW][COL], int x, int y, int row, int col, DownPos DirectPos, char playchar) {
+int CalLength(char** arr, int x, int y, int row, int col, DownPos DirectPos, char playchar) {
 	if (x < 0 || y < 0 || x >= row || y >= col) {
 		return 0;
 	}
@@ -152,7 +205,7 @@ int CalLength(char arr[ROW][COL], int x, int y, int row, int col, DownPos Direct
 		return 0;
 	}
 }
-short HasWon(int wonlength, char arr[ROW][COL], int x, int y, int row, int col, char playchar) {
+short HasWon(int wonlength, char** arr, int x, int y, int row, int col, char playchar) {
 	DownPos DirectPos[3][3];
 	InitDirectPos(DirectPos);
 	if (CalLength(arr, x, y, row, col, DirectPos[0][0], playchar) + CalLength(arr, x, y, row, col, DirectPos[2][2], playchar) - 1 >= wonlength) {
@@ -171,7 +224,7 @@ short HasWon(int wonlength, char arr[ROW][COL], int x, int y, int row, int col, 
 		return 0;
 	}
 }
-short notDraw(char arr[ROW][COL], int row, int col) {
+short notDraw(char** arr, int row, int col) {
 	short flag = 0;
 	for (int i = 0; i < row; i++) {
 		for (int j = 0; j < col; j++) {
@@ -183,35 +236,34 @@ short notDraw(char arr[ROW][COL], int row, int col) {
 	}
 	return flag;
 }
-void TTTGame1(int wonlength, int row, int col) {
-	char arr[ROW][COL];
-	Initarr(arr, row, col);
+void TTTGame1(int wonlength, int row, int col, int sleep) {
+	ChessBoard plate = CreateChessBoard(row, col);
 	int GameRound = 1;
 	DownPos Pos;
-	PrintTable(arr, row, col);
+	PrintTable(plate.ChessBoardUse, row, col);
 	while (1) {
 		printf("第%d轮\n", GameRound);
 		printf("先手下\n");
-		GetPos(arr, &Pos, row, col);
-		arr[Pos.x][Pos.y] = 'o';
-		PrintTable(arr, row, col);
-		if (HasWon(wonlength, arr, Pos.x, Pos.y, row, col, 'o')) {
+		GetPos(plate.ChessBoardUse, &Pos, row, col);
+		plate.ChessBoardUse[Pos.x][Pos.y] = 'o';
+		PrintTable(plate.ChessBoardUse, row, col);
+		if (HasWon(wonlength, plate.ChessBoardUse, Pos.x, Pos.y, row, col, 'o')) {
 			printf("游戏结束，先手胜！\n");
 			break;
 		}
-		if (!notDraw(arr, row, col)) {
+		if (!notDraw(plate.ChessBoardUse, row, col)) {
 			printf("和棋，游戏结束！\n");
 			break;
 		}
 		printf("后手下\n");
-		GetPos(arr, &Pos, row, col);
-		arr[Pos.x][Pos.y] = 'x';
-		PrintTable(arr, row, col);
-		if (HasWon(wonlength, arr, Pos.x, Pos.y, row, col, 'x')) {
+		GetPos(plate.ChessBoardUse, &Pos, row, col);
+		plate.ChessBoardUse[Pos.x][Pos.y] = 'x';
+		PrintTable(plate.ChessBoardUse, row, col);
+		if (HasWon(wonlength, plate.ChessBoardUse, Pos.x, Pos.y, row, col, 'x')) {
 			printf("游戏结束，后手胜！\n");
 			break;
 		}
-		if (notDraw(arr, row, col)) {
+		if (notDraw(plate.ChessBoardUse, row, col)) {
 			GameRound++;
 		}
 		else {
@@ -219,39 +271,39 @@ void TTTGame1(int wonlength, int row, int col) {
 			break;
 		}
 	}
+	EndGame(plate);
 }
 void TTTGame2(int wonlength, int row, int col, int sleep) {
-	printf("正在开发!");
+	printf("正在开发!\n");
 }
 void TTTGame3(int wonlength, int row, int col, int sleep) {
-	char arr[ROW][COL];
-	Initarr(arr, row, col);
+	ChessBoard plate = CreateChessBoard(row, col);
 	int GameRound = 1;
 	DownPos Pos;
-	PrintTable(arr, row, col);
+	PrintTable(plate.ChessBoardUse, row, col);
 	while (1) {
 		printf("第%d轮\n", GameRound);
 		printf("先手下\n");
-		ComputerGetPos(arr, &Pos, row, col, sleep);
-		arr[Pos.x][Pos.y] = 'o';
-		PrintTable(arr, row, col);
-		if (HasWon(wonlength, arr, Pos.x, Pos.y, row, col, 'o')) {
+		ComputerGetPos(plate.ChessBoardUse, &Pos, row, col, sleep);
+		plate.ChessBoardUse[Pos.x][Pos.y] = 'o';
+		PrintTable(plate.ChessBoardUse, row, col);
+		if (HasWon(wonlength, plate.ChessBoardUse, Pos.x, Pos.y, row, col, 'o')) {
 			printf("游戏结束，先手胜！\n");
 			break;
 		}
-		if (!notDraw(arr, row, col)) {
+		if (!notDraw(plate.ChessBoardUse, row, col)) {
 			printf("和棋，游戏结束！\n");
 			break;
 		}
 		printf("后手下\n");
-		ComputerGetPos(arr, &Pos, row, col, sleep);
-		arr[Pos.x][Pos.y] = 'x';
-		PrintTable(arr, row, col);
-		if (HasWon(wonlength, arr, Pos.x, Pos.y, row, col, 'x')) {
+		ComputerGetPos(plate.ChessBoardUse, &Pos, row, col, sleep);
+		plate.ChessBoardUse[Pos.x][Pos.y] = 'x';
+		PrintTable(plate.ChessBoardUse, row, col);
+		if (HasWon(wonlength, plate.ChessBoardUse, Pos.x, Pos.y, row, col, 'x')) {
 			printf("游戏结束，后手胜！\n");
 			break;
 		}
-		if (notDraw(arr, row, col)) {
+		if (notDraw(plate.ChessBoardUse, row, col)) {
 			GameRound++;
 		}
 		else {
@@ -259,4 +311,5 @@ void TTTGame3(int wonlength, int row, int col, int sleep) {
 			break;
 		}
 	}
+	EndGame(plate);
 }

@@ -2,39 +2,21 @@
 #include "game.h"
 int main() {
 	int Select = 0;
+	void(*GameWay[3])(int, int, int, int) = { TTTGame1,TTTGame2,TTTGame3 };
 	while (Select != 10) {
 		PrintSelectMenu();
-		char StrtoSelect[400];
-		scanf("%s", StrtoSelect);
-		while (getchar() != '\n') {
-
+		Select = GetUserRightInt();
+		if (Select >= 1 && Select <= 3) {
+			GameSettings set;
+			GetInitalSettings(&set, Select);
+			GameWay[Select - 1](set.wonlength, set.row, set.col, set.sleep);
 		}
-		if (isnumber(StrtoSelect)) {
-			Select = (int)strtol(StrtoSelect, NULL, 10);
+		else if (Select == 10) {
+			printf("正在退出\n");
 		}
-		switch (Select) {
-		case 1: {
-			TTTGame1(5, ROW, COL);
-			break;
-		}
-		case 2: {
-			TTTGame2(5, ROW, COL, 1);
-			break;
-		}
-		case 3: {
-			TTTGame3(8, ROW, COL, 1);
-			break;
-		}
-		case 10: {
-			printf("正在退出。。。");
-			break;
-		}
-		default: {
-			printf("输入错误！\n");
-			break;
-		}
+		else {
+			printf("选择错误\n");
 		}
 	}
-	
 	return 0;
 }
